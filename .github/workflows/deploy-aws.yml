@@ -1,0 +1,119 @@
+# Build Docker images and push to ECR using GitHub OIDC (no static AWS keys).
+# Prerequisites: apply infra/terraform and set repository Variables AWS_ROLE_ARN + AWS_REGION.
+#
+# Optional: set ECS_CLUSTER, ECS_SERVICE_API, ECS_SERVICE_WORKER to force a new deployment after push.
+
+name: deploy-aws-ecr
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/api/**"
+      - "apps/web/**"
+      - ".github/workflows/deploy-aws.yml"
+
+concurrency:
+  group: deploy-aws-ecr-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'eu-central-1' }}
+  DOCKER_BUILDKIT: "1"
+
+jobs:
+  push-ecr:
+    name: Build and push to ECR
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: ${{ vars.AWS_ROLE_ARN != '' }}
+
+    steps:
+      - uses: actions/checkout@4.2.2
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4.0.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: datafuse-github-ecr
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2.0.1
+
+      - name: Set image URIs
+        id: meta
+        env:
+          API_REPO: ${{ vars.ECR_API_REPOSITORY || 'datafuse-api' }}
+          WEB_REPO: ${{ vars.ECR_WEB_REPOSITORY || 'datafuse-web' }}
+        run: |
+          set -euo pipefail
+          REG="${{ steps.ecr.outputs.registry }}"
+          echo "api=${REG}/${API_REPO}" >> "$GITHUB_OUTPUT"
+          echo "web=${REG}/${WEB_REPO}" >> "$GITHUB_OUTPUT"
+          echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push API image (also used for Celery worker)
+        env:
+          REGISTRY: ${{ steps.meta.outputs.api }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        working-directory: apps/api
+        run: |
+          set -euo pipefail
+          docker build -t "${REGISTRY}:${TAG}" -t "${REGISTRY}:latest" .
+          docker push "${REGISTRY}:${TAG}"
+          docker push "${REGISTRY}:latest"
+
+      - name: Build and push Web image
+        env:
+          REGISTRY: ${{ steps.meta.outputs.web }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          docker build \
+            --build-arg NEXT_PUBLIC_API_BASE_URL="${{ vars.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000' }}" \
+            --build-arg NEXT_PUBLIC_DATABASE_UI_URL="${{ vars.NEXT_PUBLIC_DATABASE_UI_URL || 'http://localhost:8080' }}" \
+            -t "${REGISTRY}:${TAG}" -t "${REGISTRY}:latest" .
+          docker push "${REGISTRY}:${TAG}"
+          docker push "${REGISTRY}:latest"
+
+  ecs-rollout-optional:
+    name: Optional ECS new deployment
+    needs: push-ecr
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: >-
+      ${{
+        vars.AWS_ROLE_ARN != '' &&
+        vars.ECS_CLUSTER != '' &&
+        vars.ECS_SERVICE_API != '' &&
+        vars.ECS_SERVICE_WORKER != ''
+      }}
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'eu-central-1' }}
+
+    steps:
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4.0.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: datafuse-github-ecs
+
+      - name: Force new deployment (API + worker)
+        run: |
+          set -euo pipefail
+          aws ecs update-service --cluster "${{ vars.ECS_CLUSTER }}" --service "${{ vars.ECS_SERVICE_API }}" --force-new-deployment
+          aws ecs update-service --cluster "${{ vars.ECS_CLUSTER }}" --service "${{ vars.ECS_SERVICE_WORKER }}" --force-new-deployment

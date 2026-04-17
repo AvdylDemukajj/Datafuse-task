@@ -1,0 +1,28 @@
+Coding Task (Python)
+Mini App Request — FastAPI + Celery + Frontend + Docker
+Compose
+Build a tiny demo app for distributed background computation. A FastAPI endpoint kicks off
+a Celery job split into parallel tasks, results can be polled by ID, and a simple frontend form
+submits jobs and displays progress/results. Everything runs locally via Docker Compose.
+
+10 Concept Questions (Core Programming)
+1. Complexity: What do Big-O, Big-Θ, and Big-Ω describe, and how would you compare
+O(n log n) vs O(n^2) in practice?
+2. Data structures: When would you choose an array/list, linked list, hash map, or tree?
+Give one trade-off for each.
+3. Immutability &amp; state: What’s the difference between mutable and immutable data?
+Why can immutability simplify reasoning and concurrency?
+4. Memory model: What’s the difference between the stack and the heap? How do
+scope and lifetime relate to each?
+5. OOP basics: Explain encapsulation, inheritance, and polymorphism. When is
+composition preferable to inheritance?
+6. APIs &amp; contracts: What is an idempotent API operation? Give an example of an
+idempotent vs non-idempotent HTTP method.
+7. Concurrency vs parallelism: Define both. What problems do race conditions and
+deadlocks cause, and how can you mitigate them?
+8. Databases: When would you pick SQL vs NoSQL? What are indexes and how can they
+both help and hurt performance?
+9. Testing: Contrast unit, integration, and end-to-end tests. When should you mock, and
+what are the risks of over-mocking?
+10. Version control: Explain the differences between merge and rebase in Git. When
+would you favor one over the other?

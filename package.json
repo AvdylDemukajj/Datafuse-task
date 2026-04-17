@@ -1,0 +1,12 @@
+{
+  "name": "distributed-mini-app",
+  "private": true,
+  "workspaces": ["apps/web"],
+  "scripts": {
+    "dev:web": "npm --prefix apps/web run dev",
+    "build:web": "npm --prefix apps/web run build",
+    "test:web:e2e": "npm --prefix apps/web run test:e2e",
+    "compose:up": "docker compose up --build",
+    "compose:down": "docker compose down -v"
+  }
+}

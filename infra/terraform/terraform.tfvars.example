@@ -1,0 +1,24 @@
+aws_region   = "eu-central-1"
+project_name = "datafuse"
+environment  = "dev"
+
+# Production: ecr_image_tag_mutability = "IMMUTABLE"
+# ecr_image_tag_mutability = "MUTABLE"
+# ecr_keep_last_images = 30
+
+# GitHub repository allowed to assume the deploy role (OIDC sub claim).
+github_org    = "your-github-org"
+github_repo   = "your-repo-name"
+github_branches = ["main"]
+# Optional: GitHub Environments (OIDC sub ...:environment:NAME) — can set github_branches = [] if you only use environments.
+# github_environments = ["production"]
+
+# After ECS services exist, optionally allow GitHub to roll new task definitions:
+# enable_ecs_deploy_policy = true
+# ecs_update_service_arns = [
+#   "arn:aws:ecs:eu-central-1:123456789012:service/cluster-name/api-service",
+#   "arn:aws:ecs:eu-central-1:123456789012:service/cluster-name/worker-service",
+# ]
+# ecs_task_execution_role_arns = [
+#   "arn:aws:iam::123456789012:role/datafuse-ecs-execution",
+# ]

@@ -1,0 +1,10 @@
+# Remote state (copy to backend.hcl, fill values, do not commit secrets).
+#   terraform init -backend-config=backend.hcl
+#
+# Create the S3 bucket and DynamoDB table once (org-wide), enable versioning + SSE-KMS on the bucket.
+
+bucket         = "YOUR_ORG_TERRAFORM_STATE"
+key            = "datafuse/infra/terraform.tfstate"
+region         = "eu-central-1"
+dynamodb_table = "YOUR_ORG_TERRAFORM_LOCKS"
+encrypt        = true
